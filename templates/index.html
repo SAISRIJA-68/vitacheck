@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VitaCheck – Vitamin Deficiency Predictor</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Segoe UI',system-ui,sans-serif;background:#f0f4ff;color:#1e293b;min-height:100vh}
+  header{background:linear-gradient(135deg,#4f8ef7 0%,#7c3aed 100%);color:white;padding:28px 20px;text-align:center;box-shadow:0 4px 20px rgba(79,142,247,.3)}
+  header h1{font-size:2rem;font-weight:800}
+  header p{opacity:.9;margin-top:6px;font-size:1rem}
+  .badge{display:inline-block;background:rgba(255,255,255,.2);border-radius:20px;padding:4px 14px;font-size:.78rem;margin-top:8px}
+  .container{max-width:960px;margin:0 auto;padding:28px 16px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+  @media(max-width:680px){.grid{grid-template-columns:1fr}}
+  .card{background:#fff;border-radius:14px;border:1px solid #e2e8f0;padding:22px;box-shadow:0 2px 8px rgba(0,0,0,.05)}
+  .card h3{font-size:.82rem;font-weight:700;color:#4f8ef7;text-transform:uppercase;letter-spacing:.5px;margin-bottom:16px}
+  .field{margin-bottom:12px}
+  .field label{display:block;font-size:.8rem;font-weight:600;color:#64748b;margin-bottom:4px;text-transform:uppercase;letter-spacing:.4px}
+  .field input,.field select{width:100%;padding:9px 12px;border:1.5px solid #e2e8f0;border-radius:9px;font-size:.95rem;color:#1e293b;background:#fff;transition:border .2s}
+  .field input:focus,.field select:focus{outline:none;border-color:#4f8ef7;box-shadow:0 0 0 3px rgba(79,142,247,.15)}
+  .sym-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .sym-item{display:flex;align-items:center;gap:8px;background:#f0f4ff;border-radius:9px;padding:9px 12px;cursor:pointer;font-size:.88rem;transition:background .15s}
+  .sym-item:hover{background:#dbeafe}
+  .sym-item input[type=checkbox]{width:16px;height:16px;accent-color:#4f8ef7;cursor:pointer}
+  .btn{width:100%;padding:14px;background:linear-gradient(135deg,#4f8ef7,#7c3aed);color:white;border:none;border-radius:10px;font-size:1.05rem;font-weight:700;cursor:pointer;margin-top:14px;transition:opacity .2s,transform .1s;letter-spacing:.3px}
+  .btn:hover{opacity:.92;transform:translateY(-1px)}
+  .btn:disabled{opacity:.5;cursor:not-allowed;transform:none}
+  .loader{display:none;text-align:center;padding:12px;color:#64748b;font-size:.9rem}
+  #result{display:none;margin-top:28px}
+  .diag-banner{border-radius:14px;padding:22px 26px;margin-bottom:20px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px}
+  .diag-banner.ok  {background:linear-gradient(135deg,#dcfce7,#bbf7d0);border:1.5px solid #22c55e}
+  .diag-banner.warn{background:linear-gradient(135deg,#fef3c7,#fde68a);border:1.5px solid #f59e0b}
+  .diag-banner.bad {background:linear-gradient(135deg,#fee2e2,#fecaca);border:1.5px solid #ef4444}
+  .diag-label{font-size:.8rem;font-weight:600;opacity:.65;text-transform:uppercase;letter-spacing:.5px}
+  .diag-name{font-size:1.8rem;font-weight:800;margin-top:3px}
+  .diag-desc{font-size:.88rem;opacity:.72;margin-top:4px}
+  .conf-badge{background:white;border-radius:20px;padding:10px 22px;font-weight:700;font-size:1.2rem;box-shadow:0 2px 8px rgba(0,0,0,.1)}
+  .prob-row{display:flex;align-items:center;gap:10px;margin-bottom:9px}
+  .prob-lbl{font-size:.83rem;width:175px;flex-shrink:0}
+  .prob-track{flex:1;background:#f0f4ff;border-radius:6px;height:10px;overflow:hidden}
+  .prob-bar{height:100%;border-radius:6px;transition:width .7s ease}
+  .prob-pct{font-size:.82rem;font-weight:700;width:44px;text-align:right}
+  .def-tags{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+  .def-tag{background:#ede9fe;color:#5b21b6;border-radius:20px;padding:4px 14px;font-size:.8rem;font-weight:600}
+  .food-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin-top:12px}
+  .food-card{background:#f0f4ff;border-radius:10px;padding:12px;text-align:center;border:1px solid #e2e8f0}
+  .food-icon{font-size:2rem;display:block;margin-bottom:6px}
+  .food-name{font-size:.82rem;font-weight:700;margin-bottom:3px}
+  .food-reason{font-size:.73rem;color:#64748b}
+  .tip-box{background:#eff6ff;border-left:4px solid #4f8ef7;border-radius:0 8px 8px 0;padding:12px 14px;margin-top:14px;font-size:.88rem;color:#1e40af}
+  .error-box{background:#fee2e2;border-left:4px solid #ef4444;border-radius:0 8px 8px 0;padding:12px 14px;margin-top:14px;font-size:.88rem;color:#991b1b;display:none}
+  .disclaimer{text-align:center;font-size:.78rem;color:#94a3b8;margin-top:18px}
+  footer{text-align:center;color:#94a3b8;font-size:.8rem;padding:28px;margin-top:12px}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🧬 VitaCheck</h1>
+  <p>AI-Powered Vitamin &amp; Mineral Deficiency Predictor</p>
+  <div class="badge">96.75% Accuracy · Random Forest · 4,000 Samples</div>
+</header>
+
+<div class="container">
+  <div class="grid">
+
+    <!-- Personal Info -->
+    <div class="card">
+      <h3>👤 Personal Information</h3>
+      <div class="field"><label>Age (years)</label><input type="number" id="age" value="35" min="1" max="100"></div>
+      <div class="field"><label>Gender</label><select id="gender"><option>Male</option><option>Female</option></select></div>
+      <div class="field"><label>BMI (kg/m²)</label><input type="number" id="bmi" value="24.5" step=".1" min="10" max="60"></div>
+      <div class="field"><label>Smoking status</label>
+        <select id="smoking_status"><option value="Never">Never</option><option value="Former">Former</option><option value="Current">Current</option></select>
+      </div>
+      <div class="field"><label>Alcohol consumption</label>
+        <select id="alcohol_consumption"><option value="None">None</option><option value="Moderate">Moderate</option><option value="Heavy">Heavy</option></select>
+      </div>
+      <div class="field"><label>Exercise level</label>
+        <select id="exercise_level"><option value="Sedentary">Sedentary</option><option value="Light">Light</option><option value="Moderate">Moderate</option><option value="Active">Active</option></select>
+      </div>
+      <div class="field"><label>Diet type</label>
+        <select id="diet_type"><option value="Omnivore">Omnivore</option><option value="Vegetarian">Vegetarian</option><option value="Vegan">Vegan</option><option value="Pescatarian">Pescatarian</option></select>
+      </div>
+      <div class="field"><label>Sun exposure</label>
+        <select id="sun_exposure"><option value="Moderate">Moderate</option><option value="Low">Low</option><option value="High">High</option></select>
+      </div>
+      <div class="field"><label>Income level</label>
+        <select id="income_level"><option value="Middle">Middle</option><option value="Low">Low</option><option value="High">High</option></select>
+      </div>
+      <div class="field"><label>Latitude region</label>
+        <select id="latitude_region"><option value="Mid">Mid</option><option value="Low">Low</option><option value="High">High</option></select>
+      </div>
+    </div>
+
+    <!-- Lab Values -->
+    <div class="card">
+      <h3>🔬 Lab Values &amp; Nutrients</h3>
+      <div class="field"><label>Haemoglobin (g/dL)</label><input type="number" id="hemoglobin_g_dl" value="13.5" step=".1" min="5" max="20"></div>
+      <div class="field"><label>Serum Vitamin D (ng/mL)</label><input type="number" id="serum_vitamin_d_ng_ml" value="30" step=".1" min="0" max="150"></div>
+      <div class="field"><label>Serum Vitamin B12 (pg/mL)</label><input type="number" id="serum_vitamin_b12_pg_ml" value="400" min="0" max="1500"></div>
+      <div class="field"><label>Serum Folate (ng/mL)</label><input type="number" id="serum_folate_ng_ml" value="10" step=".1" min="0" max="30"></div>
+      <div class="field"><label>Vitamin A % RDA</label><input type="number" id="vitamin_a_percent_rda" value="80" min="0" max="300"></div>
+      <div class="field"><label>Vitamin C % RDA</label><input type="number" id="vitamin_c_percent_rda" value="80" min="0" max="300"></div>
+      <div class="field"><label>Vitamin D % RDA</label><input type="number" id="vitamin_d_percent_rda" value="60" min="0" max="300"></div>
+      <div class="field"><label>Vitamin B12 % RDA</label><input type="number" id="vitamin_b12_percent_rda" value="80" min="0" max="300"></div>
+      <div class="field"><label>Folate % RDA</label><input type="number" id="folate_percent_rda" value="80" min="0" max="300"></div>
+      <div class="field"><label>Calcium % RDA</label><input type="number" id="calcium_percent_rda" value="80" min="0" max="300"></div>
+      <div class="field"><label>Iron % RDA</label><input type="number" id="iron_percent_rda" value="80" min="0" max="300"></div>
+      <div class="field"><label>Vitamin E % RDA</label><input type="number" id="vitamin_e_percent_rda" value="80" min="0" max="300"></div>
+    </div>
+
+    <!-- Symptoms -->
+    <div class="card" style="grid-column:1/-1">
+      <h3>🩺 Symptoms Checklist</h3>
+      <div class="sym-grid">
+        <label class="sym-item"><input type="checkbox" id="has_night_blindness"> 🌙 Night blindness</label>
+        <label class="sym-item"><input type="checkbox" id="has_fatigue"> 😴 Fatigue</label>
+        <label class="sym-item"><input type="checkbox" id="has_bleeding_gums"> 🦷 Bleeding gums</label>
+        <label class="sym-item"><input type="checkbox" id="has_bone_pain"> 🦴 Bone pain</label>
+        <label class="sym-item"><input type="checkbox" id="has_muscle_weakness"> 💪 Muscle weakness</label>
+        <label class="sym-item"><input type="checkbox" id="has_numbness_tingling"> ⚡ Numbness / tingling</label>
+        <label class="sym-item"><input type="checkbox" id="has_memory_problems"> 🧠 Memory problems</label>
+        <label class="sym-item"><input type="checkbox" id="has_pale_skin"> 👁️ Pale skin</label>
+      </div>
+      <button class="btn" id="predictBtn" onclick="runPredict()">🔍 Predict Deficiency</button>
+      <div class="loader" id="loader">⏳ Analysing your data...</div>
+      <div class="error-box" id="errorBox"></div>
+      <p style="font-size:.75rem;color:#94a3b8;margin-top:12px;text-align:center">
+        ⚠️ For informational purposes only. Consult a healthcare professional for medical advice.
+      </p>
+    </div>
+  </div>
+
+  <!-- Results -->
+  <div id="result">
+    <div class="diag-banner" id="diagBanner">
+      <div>
+        <div class="diag-label">Diagnosis</div>
+        <div class="diag-name" id="diagName">—</div>
+        <div class="diag-desc" id="diagDesc">—</div>
+      </div>
+      <div class="conf-badge" id="confBadge">—</div>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <h3>📊 Probability Breakdown</h3>
+        <div id="probList"></div>
+        <div style="margin-top:16px">
+          <div class="diag-label" style="margin-bottom:6px">Deficient in</div>
+          <div class="def-tags" id="defTags"></div>
+        </div>
+      </div>
+      <div class="card">
+        <h3>🥦 Food Recommendations</h3>
+        <div class="food-grid" id="foodGrid"></div>
+        <div class="tip-box" id="tipBox"></div>
+      </div>
+    </div>
+    <p class="disclaimer">This tool is for educational purposes only and is not a substitute for professional medical diagnosis or treatment.</p>
+  </div>
+</div>
+
+<footer>VitaCheck · Random Forest Classifier · 96.75% Accuracy · Not medical advice</footer>
+
+<script>
+const COLORS = {
+  Anemia:              "#ef4444",
+  Healthy:             "#22c55e",
+  Night_Blindness:     "#8b5cf6",
+  Rickets_Osteomalacia:"#f59e0b",
+  Scurvy:              "#3b82f6"
+};
+
+// Auto-count symptoms
+document.querySelectorAll('input[type=checkbox]').forEach(cb => {
+  cb.addEventListener('change', () => {
+    document.getElementById('symptoms_count_hidden').value =
+      document.querySelectorAll('input[type=checkbox]:checked').length;
+  });
+});
+
+async function runPredict() {
+  const btn    = document.getElementById('predictBtn');
+  const loader = document.getElementById('loader');
+  const errBox = document.getElementById('errorBox');
+
+  btn.disabled = true;
+  loader.style.display = 'block';
+  errBox.style.display = 'none';
+
+  // Collect all inputs
+  const symFields = ["has_night_blindness","has_fatigue","has_bleeding_gums",
+                     "has_bone_pain","has_muscle_weakness","has_numbness_tingling",
+                     "has_memory_problems","has_pale_skin"];
+  const symCount = symFields.filter(s => document.getElementById(s).checked).length;
+
+  const numFields = ["age","bmi","hemoglobin_g_dl","serum_vitamin_d_ng_ml",
+                     "serum_vitamin_b12_pg_ml","serum_folate_ng_ml",
+                     "vitamin_a_percent_rda","vitamin_c_percent_rda","vitamin_d_percent_rda",
+                     "vitamin_e_percent_rda","vitamin_b12_percent_rda","folate_percent_rda",
+                     "calcium_percent_rda","iron_percent_rda"];
+  const catFields = ["gender","smoking_status","alcohol_consumption","exercise_level",
+                     "diet_type","sun_exposure","income_level","latitude_region"];
+
+  const payload = {symptoms_count: symCount};
+  numFields.forEach(f => { payload[f] = parseFloat(document.getElementById(f).value) || 0; });
+  catFields.forEach(f => { payload[f] = document.getElementById(f).value; });
+  symFields.forEach(f => { payload[f] = document.getElementById(f).checked ? 1 : 0; });
+
+  try {
+    const res = await fetch('/predict', {
+      method:  'POST',
+      headers: {'Content-Type': 'application/json'},
+      body:    JSON.stringify(payload)
+    });
+
+    if (!res.ok) throw new Error(`Server error: ${res.status}`);
+    const data = await res.json();
+    if (data.error) throw new Error(data.error);
+
+    showResults(data);
+  } catch (err) {
+    errBox.textContent = '❌ Error: ' + err.message +
+      ' — Make sure the Flask server is running (python app.py) then refresh.';
+    errBox.style.display = 'block';
+  } finally {
+    btn.disabled = false;
+    loader.style.display = 'none';
+  }
+}
+
+function showResults(r) {
+  const panel = document.getElementById('result');
+  panel.style.display = 'block';
+  panel.scrollIntoView({behavior:'smooth', block:'start'});
+
+  // Banner colour
+  const banner = document.getElementById('diagBanner');
+  banner.className = 'diag-banner ' +
+    (r.diagnosis === 'Healthy' ? 'ok' : r.confidence < 70 ? 'warn' : 'bad');
+
+  document.getElementById('diagName').textContent  = r.diagnosis.replace(/_/g,' ');
+  document.getElementById('diagDesc').textContent  = r.recommendation.description;
+  document.getElementById('confBadge').textContent = r.confidence.toFixed(1) + '%';
+
+  // Probability bars
+  const probList = document.getElementById('probList');
+  probList.innerHTML = '';
+  Object.entries(r.class_probs)
+    .sort((a,b) => b[1]-a[1])
+    .forEach(([cls, pct]) => {
+      const color = COLORS[cls] || '#94a3b8';
+      probList.innerHTML += `
+        <div class="prob-row">
+          <div class="prob-lbl">${cls.replace(/_/g,' ')}</div>
+          <div class="prob-track">
+            <div class="prob-bar" style="width:${pct}%;background:${color}"></div>
+          </div>
+          <div class="prob-pct" style="color:${color}">${pct}%</div>
+        </div>`;
+    });
+
+  // Deficiency tags
+  document.getElementById('defTags').innerHTML =
+    r.recommendation.deficient_in.split(',')
+      .map(d => `<span class="def-tag">${d.trim()}</span>`).join('');
+
+  // Food cards
+  document.getElementById('foodGrid').innerHTML =
+    r.recommendation.foods.map(f =>
+      `<div class="food-card">
+        <span class="food-icon">${f.icon}</span>
+        <div class="food-name">${f.name}</div>
+        <div class="food-reason">${f.reason}</div>
+      </div>`).join('');
+
+  // Tip
+  document.getElementById('tipBox').textContent = '💡 ' + r.recommendation.tip;
+}
+</script>
+</body>
+</html>
